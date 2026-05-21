@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- SEO Meta Tags -->
+    <title>Webhub</title>
+    <meta name="description" content="Webhub - A highly customizable, Google-themed workspace link manager to organize your bookmarks efficiently.">
+    <meta name="keywords" content="Webhub, links, workspace, bookmark manager, NaroTech India">
+    <meta name="author" content="NaroTech India">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Fonts: Montserrat & FontAwesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Montserrat', 'sans-serif'],
+                    },
+                    colors: {
+                        google: {
+                            blue: '#1a73e8',
+                            blueHover: '#1765cc',
+                            surface: '#ffffff',
+                            surfaceDark: '#202124',
+                            bg: '#f8f9fa',
+                            bgDark: '#171717',
+                            border: '#dadce0',
+                            borderDark: '#3c4043'
+                        }
+                    },
+                    boxShadow: {
+                        'google': '0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+                        'google-hover': '0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)',
+                        'google-dark': '0 1px 2px 0 rgba(0,0,0,0.3), 0 1px 3px 1px rgba(0,0,0,0.15)',
+                        'google-hover-dark': '0 1px 3px 0 rgba(0,0,0,0.3), 0 4px 8px 3px rgba(0,0,0,0.15)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        .dark ::-webkit-scrollbar-thumb { background: #475569; }
+        
+        /* Shimmer Loading Animation */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        .animate-shimmer {
+            animation: shimmer 2s infinite linear;
+            background: linear-gradient(to right, #f6f7f8 4%, #edeef1 25%, #f6f7f8 36%);
+            background-size: 1000px 100%;
+        }
+        .dark .animate-shimmer {
+            background: linear-gradient(to right, #2d2f31 4%, #3f4246 25%, #2d2f31 36%);
+            background-size: 1000px 100%;
+        }
+
+        /* Modal transitions */
+        .modal-enter { opacity: 0; transform: scale(0.95); }
+        .modal-enter-active { opacity: 1; transform: scale(1); transition: opacity 200ms ease-out, transform 200ms ease-out; }
+        .modal-exit { opacity: 1; transform: scale(1); }
+        .modal-exit-active { opacity: 0; transform: scale(0.95); transition: opacity 150ms ease-in, transform 150ms ease-in; }
+
+        /* Background Patterns */
+        .bg-pattern-dots {
+            background-image: radial-gradient(rgba(0,0,0,0.1) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        .dark .bg-pattern-dots {
+            background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+        }
+        .bg-pattern-grid {
+            background-size: 40px 40px;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(0,0,0,0.05) 1px, transparent 1px);
+        }
+        .dark .bg-pattern-grid {
+            background-image: linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px);
+        }
+        
+        /* Utility overrides */
+        .custom-glow:hover { box-shadow: 0 0 15px rgba(26,115,232,0.4); border-color: rgba(26,115,232,0.4); }
+    </style>
+</head>
+<body id="appBody" class="bg-google-bg dark:bg-google-bgDark text-gray-800 dark:text-gray-200 transition-colors duration-300 min-h-screen flex flex-col">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-white dark:bg-google-surfaceDark border-b border-google-border dark:border-google-borderDark px-4 sm:px-6 py-3 flex items-center justify-between shadow-sm transition-colors duration-200">
+        <div class="flex items-center gap-3">
+            <i class="fa-solid fa-layer-group text-google-blue text-2xl"></i>
+            <h1 class="text-xl font-medium tracking-tight">Webhub</h1>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Global Theme Toggle -->
+            <button id="themeToggleBtn" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center justify-center text-gray-600 dark:text-gray-300 w-10 h-10" title="Toggle Theme">
+                <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+            </button>
+            <div class="w-px h-6 bg-google-border dark:bg-google-borderDark hidden sm:block"></div>
+            
+            <!-- Import/Export -->
+            <button onclick="document.getElementById('importInput').click()" class="p-2 sm:px-3 sm:py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 text-gray-600 dark:text-gray-300 text-sm font-medium" title="Import Config">
+                <i class="fa-solid fa-file-arrow-up text-lg"></i>
+                <span class="hidden sm:inline">Import</span>
+            </button>
+            <input type="file" id="importInput" accept=".json" class="hidden">
+            <button onclick="exportConfig()" class="p-2 sm:px-3 sm:py-2 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center gap-2 text-gray-600 dark:text-gray-300 text-sm font-medium" title="Export Config">
+                <i class="fa-solid fa-file-arrow-down text-lg"></i>
+                <span class="hidden sm:inline">Export</span>
+            </button>
+            
+            <div class="w-px h-6 bg-google-border dark:bg-google-borderDark hidden sm:block"></div>
+            
+            <!-- Settings Toggle -->
+            <button onclick="openSettingsModal()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors flex items-center justify-center text-gray-600 dark:text-gray-300 w-10 h-10" title="Customization Settings">
+                <i class="fa-solid fa-gear text-lg"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto w-full transition-all duration-300" id="mainContainer">
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex-col items-center justify-center h-64 text-center mt-12">
+            <i class="fa-solid fa-link text-6xl text-gray-300 dark:text-gray-600 mb-4"></i>
+            <h2 class="text-xl font-medium text-gray-600 dark:text-gray-400 mb-2">No links added yet</h2>
+            <p class="text-sm text-gray-500 dark:text-gray-500 max-w-md">Click the + button below or import a configuration file to get started.</p>
+        </div>
+
+        <!-- Link Grid (Classes dynamic via Settings) -->
+        <div id="linksGrid" class="grid gap-4 sm:gap-6">
+            <!-- Cards injected via JS -->
+        </div>
+    </main>
+
+    <!-- Watermark Footer -->
+    <footer id="appFooter" class="py-5 text-center text-sm font-medium text-gray-500 dark:text-gray-400 mt-auto border-t border-google-border dark:border-google-borderDark bg-white/50 dark:bg-google-surfaceDark/50 backdrop-blur-sm transition-all duration-300">
+        Webhub By NaroTech India
+    </footer>
+
+    <!-- Floating Action Button -->
+    <button onclick="openAddModal()" class="fixed bottom-8 right-8 bg-google-blue hover:bg-google-blueHover text-white w-14 h-14 rounded-2xl shadow-google hover:shadow-google-hover dark:shadow-google-dark dark:hover:shadow-google-hover-dark transition-all duration-200 flex items-center justify-center group z-10" title="Add New Link">
+        <i class="fa-solid fa-plus text-2xl group-hover:scale-110 transition-transform"></i>
+    </button>
+
+    <!-- Add Link Modal Backdrop -->
+    <div id="addModalBackdrop" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4">
+        <div id="addModal" class="bg-white dark:bg-google-surfaceDark w-full max-w-md rounded-xl shadow-2xl scale-95 transition-transform duration-200 overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-google-border dark:border-google-borderDark flex justify-between items-center">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Add New Link</h2>
+                <button onclick="closeAddModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <form id="addLinkForm" class="p-6 flex flex-col gap-5">
+                <div>
+                    <label for="linkTitle" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Title</label>
+                    <input type="text" id="linkTitle" required placeholder="e.g. Google Design" 
+                        class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-google-blue focus:border-google-blue outline-none transition-all dark:text-white placeholder-gray-400">
+                </div>
+                <div>
+                    <label for="linkUrl" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">URL</label>
+                    <input type="url" id="linkUrl" required placeholder="https://example.com" 
+                        class="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-google-blue focus:border-google-blue outline-none transition-all dark:text-white placeholder-gray-400">
+                </div>
+                
+                <div class="mt-4 flex justify-end gap-3">
+                    <button type="button" onclick="closeAddModal()" class="px-5 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 text-sm font-medium text-white bg-google-blue hover:bg-google-blueHover rounded-lg shadow-sm transition-colors focus:ring-2 focus:ring-offset-2 focus:ring-google-blue dark:focus:ring-offset-google-surfaceDark">
+                        Save Link
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Settings Modal Backdrop -->
+    <div id="settingsModalBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-200 flex items-center justify-center p-4 sm:p-6">
+        <div id="settingsModal" class="bg-white dark:bg-google-surfaceDark w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl scale-95 transition-transform duration-200 overflow-hidden flex flex-col">
+            <div class="px-6 py-4 border-b border-google-border dark:border-google-borderDark flex justify-between items-center bg-gray-50 dark:bg-gray-800/50">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-sliders text-google-blue text-xl"></i>
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-white">Webhub Customization</h2>
+                </div>
+                <button onclick="closeSettingsModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full w-8 h-8 flex items-center justify-center transition-colors bg-white dark:bg-gray-700 shadow-sm">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <div class="flex-grow overflow-y-auto p-6 custom-scrollbar">
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-6">Customize 20 different visual and behavioral settings below. Changes are saved automatically and reflect instantly.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Column 1 -->
+                    <div class="space-y-8">
+                        
+                        <!-- 1. Layout & Sizing -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-border-all text-google-blue w-5"></i> Box Layout & Size</h3>
+                            
+                            <div class="space-y-4">
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">1. Box Grid Size</label>
+                                    <select id="set-cardSize" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="small">Small (More Columns)</option>
+                                        <option value="medium">Medium (Default)</option>
+                                        <option value="large">Large (Fewer Columns)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">2. Box Border Radius</label>
+                                    <select id="set-cardRadius" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="rounded-none">Square</option>
+                                        <option value="rounded-md">Slightly Rounded</option>
+                                        <option value="rounded-xl">Rounded (Default)</option>
+                                        <option value="rounded-3xl">Pill/Extra Rounded</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">3. Box Border Width</label>
+                                    <select id="set-cardBorder" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="none">No Border</option>
+                                        <option value="thin">Thin Border (Default)</option>
+                                        <option value="thick">Thick Border</option>
+                                    </select>
+                                </div>
+                                
+                                <label class="flex items-center gap-3 cursor-pointer pt-1">
+                                    <input type="checkbox" id="set-compactMode" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">4. Compact Padding Mode</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 2. Visual Styles -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-google-blue w-5"></i> Visual Styles</h3>
+                            
+                            <div class="space-y-4">
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">5. Box Shadow Depth</label>
+                                    <select id="set-cardShadow" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="none">No Shadow</option>
+                                        <option value="sm">Light Shadow (Default)</option>
+                                        <option value="md">Medium Shadow</option>
+                                        <option value="xl">Heavy Shadow</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">6. Hover Animation Effect</label>
+                                    <select id="set-cardHover" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="none">None</option>
+                                        <option value="lift">Lift Up (Default)</option>
+                                        <option value="glow">Glow Highlight</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">7. Box Background Tint</label>
+                                    <select id="set-cardBg" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="default">Default Surface</option>
+                                        <option value="tinted">Blue Tinted Surface</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col pt-1">
+                                    <label class="text-sm font-medium mb-1">8. App Background Pattern</label>
+                                    <select id="set-bgPattern" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="none">Solid Color (Default)</option>
+                                        <option value="dots">Dotted Pattern</option>
+                                        <option value="grid">Grid Pattern</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Behavior -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-bolt text-google-blue w-5"></i> Behavior</h3>
+                            
+                            <div class="space-y-4">
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" id="set-openInNewWindow" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">9. Open links in a New Window/Tab</span>
+                                </label>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">10. Delete Button Visibility</label>
+                                    <select id="set-deleteBtnVisible" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="hover">Show on Hover (Default)</option>
+                                        <option value="always">Always Visible</option>
+                                        <option value="hidden">Hidden Completely</option>
+                                    </select>
+                                </div>
+                                
+                                <label class="flex items-center gap-3 cursor-pointer pt-2 border-t border-gray-200 dark:border-gray-700">
+                                    <input type="checkbox" id="set-showFooter" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">11. Show "Webhub By NaroTech" Footer</span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 2 -->
+                    <div class="space-y-8">
+                        
+                        <!-- 4. Thumbnails -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-image text-google-blue w-5"></i> Thumbnails & Media</h3>
+                            
+                            <div class="space-y-4">
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" id="set-showThumbnail" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">12. Enable Thumbnail Images</span>
+                                </label>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">13. Thumbnail Box Height</label>
+                                    <select id="set-thumbnailHeight" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="h-20">Small (80px)</option>
+                                        <option value="h-32">Medium (128px - Default)</option>
+                                        <option value="h-48">Large (192px)</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">14. Image Scaling Method</label>
+                                    <select id="set-thumbnailFit" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="object-cover">Cover (Fill Space - Default)</option>
+                                        <option value="object-contain">Contain (Show Whole Image)</option>
+                                    </select>
+                                </div>
+
+                                <label class="flex items-center gap-3 cursor-pointer pt-1">
+                                    <input type="checkbox" id="set-grayscaleThumbs" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">15. Force Grayscale Thumbnails</span>
+                                </label>
+
+                                <label class="flex items-center gap-3 cursor-pointer">
+                                    <input type="checkbox" id="set-blurThumbsHover" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">16. Blur Thumbnail on Hover</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- 5. Typography & Text -->
+                        <div class="bg-gray-50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <h3 class="font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2"><i class="fa-solid fa-font text-google-blue w-5"></i> Typography & Content</h3>
+                            
+                            <div class="space-y-4">
+                                <label class="flex items-center gap-3 cursor-pointer mb-2">
+                                    <input type="checkbox" id="set-showUrl" class="w-4 h-4 text-google-blue rounded">
+                                    <span class="text-sm font-medium">17. Show Domain URL underneath Title</span>
+                                </label>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">18. Text Alignment</label>
+                                    <select id="set-textAlign" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="text-left">Left Aligned (Default)</option>
+                                        <option value="text-center">Center Aligned</option>
+                                        <option value="text-right">Right Aligned</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">19. Title Font Weight</label>
+                                    <select id="set-titleWeight" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="font-normal">Normal</option>
+                                        <option value="font-medium">Medium (Default)</option>
+                                        <option value="font-bold">Bold</option>
+                                        <option value="font-extrabold">Extra Bold</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex flex-col">
+                                    <label class="text-sm font-medium mb-1">20. Title Text Color</label>
+                                    <select id="set-titleColor" class="bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-md px-3 py-2 text-sm outline-none">
+                                        <option value="default">Adaptive Dark/Light (Default)</option>
+                                        <option value="primary">Brand Blue Color</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 border-t border-google-border dark:border-google-borderDark bg-gray-50 dark:bg-gray-800/50 flex justify-end">
+                <button onclick="closeSettingsModal()" class="px-6 py-2.5 text-sm font-bold text-white bg-google-blue hover:bg-google-blueHover rounded-lg shadow-sm transition-colors">
+                    Done
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        // State Management
+        let links = [];
+
+        // 20 Customizable Settings Defaults
+        const defaultSettings = {
+            cardSize: 'medium', 
+            cardRadius: 'rounded-xl', 
+            cardBorder: 'thin', 
+            compactMode: false,
+            cardShadow: 'sm', 
+            cardHover: 'lift', 
+            cardBg: 'default',
+            bgPattern: 'none',
+            openInNewWindow: true,
+            deleteBtnVisible: 'hover', 
+            showFooter: true,
+            showThumbnail: true,
+            thumbnailHeight: 'h-32', 
+            thumbnailFit: 'object-cover', 
+            grayscaleThumbs: false,
+            blurThumbsHover: false,
+            showUrl: true,
+            textAlign: 'text-left', 
+            titleWeight: 'font-medium', 
+            titleColor: 'default'
+        };
+        let currentSettings = { ...defaultSettings };
+
+        // DOM Elements
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+        const html = document.documentElement;
+        const appBody = document.getElementById('appBody');
+        const appFooter = document.getElementById('appFooter');
+        
+        // Modals
+        const addModalBackdrop = document.getElementById('addModalBackdrop');
+        const addModal = document.getElementById('addModal');
+        const settingsModalBackdrop = document.getElementById('settingsModalBackdrop');
+        const settingsModal = document.getElementById('settingsModal');
+        
+        const addLinkForm = document.getElementById('addLinkForm');
+        const linksGrid = document.getElementById('linksGrid');
+        const emptyState = document.getElementById('emptyState');
+        const importInput = document.getElementById('importInput');
+
+        // Initialization
+        function init() {
+            loadTheme();
+            loadSettings();
+            loadLinks();
+            bindSettingsEvents();
+            applyGlobalSettings();
+            renderLinks();
+            
+            // Event Listeners
+            themeToggleBtn.addEventListener('click', toggleTheme);
+            addLinkForm.addEventListener('submit', handleAddLink);
+            importInput.addEventListener('change', handleImport);
+            
+            // Close modals on outside click
+            window.addEventListener('click', (e) => {
+                if (e.target === addModalBackdrop) closeAddModal();
+                if (e.target === settingsModalBackdrop) closeSettingsModal();
+            });
+            
+            // Escape key to close modal
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    if (!addModalBackdrop.classList.contains('hidden')) closeAddModal();
+                    if (!settingsModalBackdrop.classList.contains('hidden')) closeSettingsModal();
+                }
+            });
+        }
+
+        // --- Theme Logic ---
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('workspace-theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                html.classList.add('dark');
+                themeIcon.className = 'fa-solid fa-sun text-lg';
+            } else {
+                html.classList.remove('dark');
+                themeIcon.className = 'fa-solid fa-moon text-lg';
+            }
+        }
+
+        function toggleTheme() {
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('workspace-theme', 'light');
+                themeIcon.className = 'fa-solid fa-moon text-lg';
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('workspace-theme', 'dark');
+                themeIcon.className = 'fa-solid fa-sun text-lg';
+            }
+        }
+
+        // --- Settings Logic ---
+        function loadSettings() {
+            const stored = localStorage.getItem('webhub-settings');
+            if (stored) {
+                try {
+                    currentSettings = { ...defaultSettings, ...JSON.parse(stored) };
+                } catch (e) {
+                    console.error("Error parsing settings", e);
+                }
+            }
+            populateSettingsUI();
+        }
+
+        function saveSettings() {
+            localStorage.setItem('webhub-settings', JSON.stringify(currentSettings));
+            applyGlobalSettings();
+            renderLinks();
+        }
+
+        function populateSettingsUI() {
+            // Checkboxes
+            document.getElementById('set-compactMode').checked = currentSettings.compactMode;
+            document.getElementById('set-openInNewWindow').checked = currentSettings.openInNewWindow;
+            document.getElementById('set-showFooter').checked = currentSettings.showFooter;
+            document.getElementById('set-showThumbnail').checked = currentSettings.showThumbnail;
+            document.getElementById('set-grayscaleThumbs').checked = currentSettings.grayscaleThumbs;
+            document.getElementById('set-blurThumbsHover').checked = currentSettings.blurThumbsHover;
+            document.getElementById('set-showUrl').checked = currentSettings.showUrl;
+
+            // Selects
+            document.getElementById('set-cardSize').value = currentSettings.cardSize;
+            document.getElementById('set-cardRadius').value = currentSettings.cardRadius;
+            document.getElementById('set-cardBorder').value = currentSettings.cardBorder;
+            document.getElementById('set-cardShadow').value = currentSettings.cardShadow;
+            document.getElementById('set-cardHover').value = currentSettings.cardHover;
+            document.getElementById('set-cardBg').value = currentSettings.cardBg;
+            document.getElementById('set-bgPattern').value = currentSettings.bgPattern;
+            document.getElementById('set-deleteBtnVisible').value = currentSettings.deleteBtnVisible;
+            document.getElementById('set-thumbnailHeight').value = currentSettings.thumbnailHeight;
+            document.getElementById('set-thumbnailFit').value = currentSettings.thumbnailFit;
+            document.getElementById('set-textAlign').value = currentSettings.textAlign;
+            document.getElementById('set-titleWeight').value = currentSettings.titleWeight;
+            document.getElementById('set-titleColor').value = currentSettings.titleColor;
+        }
+
+        function bindSettingsEvents() {
+            const inputs = document.querySelectorAll('#settingsModal input, #settingsModal select');
+            inputs.forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const key = e.target.id.replace('set-', '');
+                    if (e.target.type === 'checkbox') {
+                        currentSettings[key] = e.target.checked;
+                    } else {
+                        currentSettings[key] = e.target.value;
+                    }
+                    saveSettings();
+                });
+            });
+        }
+
+        function applyGlobalSettings() {
+            // Apply Background Pattern
+            appBody.classList.remove('bg-pattern-dots', 'bg-pattern-grid');
+            if (currentSettings.bgPattern !== 'none') {
+                appBody.classList.add(`bg-pattern-${currentSettings.bgPattern}`);
+            }
+
+            // Apply Footer Visibility
+            appFooter.style.display = currentSettings.showFooter ? 'block' : 'none';
+        }
+
+        // --- Storage & Config Logic ---
+        function loadLinks() {
+            const stored = localStorage.getItem('workspace-links');
+            if (stored) {
+                try {
+                    links = JSON.parse(stored);
+                } catch (e) {
+                    console.error("Error parsing stored links", e);
+                    links = [];
+                }
+            }
+        }
+
+        function saveLinks() {
+            localStorage.setItem('workspace-links', JSON.stringify(links));
+        }
+
+        function exportConfig() {
+            const dataToExport = {
+                links: links,
+                settings: currentSettings
+            };
+            const dataStr = JSON.stringify(dataToExport, null, 2);
+            const blob = new Blob([dataStr], { type: "application/json" });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `webhub_export_${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function handleImport(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    
+                    // Support legacy format (just array) or new format (object with links and settings)
+                    let importedLinks = [];
+                    if (Array.isArray(importedData)) {
+                        importedLinks = importedData;
+                    } else if (importedData.links && Array.isArray(importedData.links)) {
+                        importedLinks = importedData.links;
+                        if (importedData.settings) {
+                            currentSettings = { ...defaultSettings, ...importedData.settings };
+                            saveSettings();
+                            populateSettingsUI();
+                        }
+                    }
+
+                    // Basic validation
+                    const isValid = importedLinks.every(item => item.id && item.title && item.url);
+                    if (isValid) {
+                        links = importedLinks;
+                        saveLinks();
+                        renderLinks();
+                    } else {
+                        alert("Invalid configuration file format.");
+                    }
+                } catch (error) {
+                    alert("Error reading JSON file.");
+                }
+                importInput.value = ''; // Reset input
+            };
+            reader.readAsText(file);
+        }
+
+        // --- Modal Logic ---
+        function openAddModal() {
+            addModalBackdrop.classList.remove('hidden');
+            void addModalBackdrop.offsetWidth;
+            addModalBackdrop.classList.remove('opacity-0');
+            addModal.classList.remove('scale-95');
+            document.getElementById('linkTitle').focus();
+        }
+
+        function closeAddModal() {
+            addModalBackdrop.classList.add('opacity-0');
+            addModal.classList.add('scale-95');
+            setTimeout(() => {
+                addModalBackdrop.classList.add('hidden');
+                addLinkForm.reset();
+            }, 200); 
+        }
+
+        function openSettingsModal() {
+            settingsModalBackdrop.classList.remove('hidden');
+            void settingsModalBackdrop.offsetWidth;
+            settingsModalBackdrop.classList.remove('opacity-0');
+            settingsModal.classList.remove('scale-95');
+        }
+
+        function closeSettingsModal() {
+            settingsModalBackdrop.classList.add('opacity-0');
+            settingsModal.classList.add('scale-95');
+            setTimeout(() => {
+                settingsModalBackdrop.classList.add('hidden');
+            }, 200); 
+        }
+
+        // --- Link Management Logic ---
+        function formatUrl(url) {
+            let formattedUrl = url.trim();
+            if (!/^https?:\/\//i.test(formattedUrl)) {
+                formattedUrl = 'https://' + formattedUrl;
+            }
+            return formattedUrl;
+        }
+
+        function getDomain(url) {
+            try {
+                const urlObj = new URL(url);
+                return urlObj.hostname.replace('www.', '');
+            } catch (e) {
+                return url;
+            }
+        }
+
+        async function fetchThumbnail(url) {
+            const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 5000));
+            
+            try {
+                const fetchPromise = fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
+                const response = await Promise.race([fetchPromise, timeout]);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const htmlContent = data.contents;
+                    const doc = new DOMParser().parseFromString(htmlContent, 'text/html');
+                    
+                    let ogImage = doc.querySelector('meta[property="og:image"]')?.content;
+                    if (!ogImage) {
+                        ogImage = doc.querySelector('meta[name="twitter:image"]')?.content;
+                    }
+
+                    if (ogImage) {
+                        if (ogImage.startsWith('/')) {
+                            const parsedOriginalUrl = new URL(url);
+                            ogImage = parsedOriginalUrl.origin + ogImage;
+                        }
+                        return ogImage;
+                    }
+                }
+            } catch (error) {
+                console.warn("Thumbnail fetch failed, using fallback.", error);
+            }
+
+            try {
+                const parsedUrl = new URL(url);
+                return `https://t0.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=${encodeURIComponent(parsedUrl.origin)}&size=256`;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        async function handleAddLink(e) {
+            e.preventDefault();
+            
+            const titleInput = document.getElementById('linkTitle').value.trim();
+            const urlInput = formatUrl(document.getElementById('linkUrl').value);
+            
+            const newId = Date.now().toString();
+            
+            const newLink = {
+                id: newId,
+                title: titleInput,
+                url: urlInput,
+                thumbnail: null,
+                isLoading: true
+            };
+            
+            links.unshift(newLink); 
+            renderLinks(); 
+            closeAddModal();
+            
+            const thumbnail = await fetchThumbnail(urlInput);
+            
+            const linkIndex = links.findIndex(l => l.id === newId);
+            if (linkIndex !== -1) {
+                links[linkIndex].thumbnail = thumbnail;
+                links[linkIndex].isLoading = false;
+                saveLinks();
+                renderLinks();
+            }
+        }
+
+        function deleteLink(id, event) {
+            event.preventDefault(); 
+            event.stopPropagation(); 
+            
+            links = links.filter(link => link.id !== id);
+            saveLinks();
+            renderLinks();
+        }
+
+        // --- Core Rendering Logic utilizing 20 Customizations ---
+        function renderLinks() {
+            linksGrid.innerHTML = '';
+            
+            if (links.length === 0) {
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+                
+                // 1. Grid Size Class Setup
+                let gridClass = "grid gap-4 sm:gap-6 ";
+                if (currentSettings.cardSize === 'small') {
+                    gridClass += "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8";
+                } else if (currentSettings.cardSize === 'large') {
+                    gridClass += "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4";
+                } else {
+                    gridClass += "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+                }
+                linksGrid.className = gridClass;
+                
+                links.forEach(link => {
+                    const card = document.createElement('a');
+                    card.href = link.url;
+                    
+                    // 9. Open in New Window
+                    card.target = currentSettings.openInNewWindow ? "_blank" : "_self";
+                    if(card.target === "_blank") card.rel = "noopener noreferrer";
+                    
+                    // Construct Card Classes based on settings
+                    let cardClasses = `group overflow-hidden relative focus:outline-none focus:ring-2 focus:ring-google-blue transition-all duration-300 flex flex-col `;
+                    
+                    // 2. Card Radius
+                    cardClasses += `${currentSettings.cardRadius} `;
+                    
+                    // 7. Card BG Tint
+                    if(currentSettings.cardBg === 'tinted') {
+                        cardClasses += `bg-blue-50 dark:bg-blue-900/10 `;
+                    } else {
+                        cardClasses += `bg-white dark:bg-google-surfaceDark `;
+                    }
+
+                    // 3. Card Border
+                    if (currentSettings.cardBorder === 'thin') cardClasses += `border border-google-border dark:border-google-borderDark `;
+                    else if (currentSettings.cardBorder === 'thick') cardClasses += `border-2 border-gray-300 dark:border-gray-500 `;
+                    else cardClasses += `border border-transparent `;
+
+                    // 5. Card Shadow Depth
+                    if (currentSettings.cardShadow !== 'none') cardClasses += `shadow-${currentSettings.cardShadow} `;
+
+                    // Loading State Override
+                    if (link.isLoading) {
+                        card.className = cardClasses + " pointer-events-none";
+                        card.innerHTML = `
+                            ${currentSettings.showThumbnail ? `<div class="${currentSettings.thumbnailHeight} w-full animate-shimmer"></div>` : ''}
+                            <div class="p-4 flex flex-col gap-2">
+                                <div class="h-4 bg-gray-200 dark:bg-gray-700 rounded w-3/4 animate-shimmer"></div>
+                                ${currentSettings.showUrl ? `<div class="h-3 bg-gray-200 dark:bg-gray-700 rounded w-1/2 animate-shimmer mt-1"></div>` : ''}
+                            </div>
+                        `;
+                    } else {
+                        // 6. Hover Animation
+                        if (currentSettings.cardHover === 'lift') cardClasses += `hover:-translate-y-1 hover:shadow-lg `;
+                        else if (currentSettings.cardHover === 'glow') cardClasses += `custom-glow `;
+
+                        card.className = cardClasses;
+
+                        // 10. Delete Button Visibility
+                        const deleteBtn = document.createElement('button');
+                        deleteBtn.onclick = (e) => deleteLink(link.id, e);
+                        
+                        let delClasses = "absolute top-2 right-2 bg-black/60 hover:bg-red-500 text-white w-7 h-7 flex items-center justify-center rounded-full transition-all duration-200 z-10 backdrop-blur-sm ";
+                        if (currentSettings.deleteBtnVisible === 'hidden') delClasses += "hidden ";
+                        else if (currentSettings.deleteBtnVisible === 'hover') delClasses += "opacity-0 group-hover:opacity-100 ";
+                        else delClasses += "opacity-100 "; // always
+                        
+                        deleteBtn.className = delClasses;
+                        deleteBtn.innerHTML = `<i class="fa-solid fa-trash text-[12px]"></i>`;
+                        deleteBtn.title = "Delete Link";
+                        card.appendChild(deleteBtn);
+
+                        // 12. Thumbnail Logic
+                        if (currentSettings.showThumbnail) {
+                            const imgContainer = document.createElement('div');
+                            imgContainer.className = `${currentSettings.thumbnailHeight} w-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center overflow-hidden border-b border-gray-100 dark:border-gray-700/50`;
+                            
+                            if (link.thumbnail) {
+                                const img = document.createElement('img');
+                                img.src = link.thumbnail;
+                                img.alt = link.title;
+                                
+                                // 14. Image Scaling Method 
+                                // (Favicons naturally fit better contained, but user choice prevails generally, except forcing cover on small favicons looks bad)
+                                let imgClass = "w-full h-full transition-all duration-300 ";
+                                if(link.thumbnail.includes('favicon') && currentSettings.thumbnailFit === 'object-cover') {
+                                    imgClass += "object-contain p-4 drop-shadow-sm "; // Safeguard for small favicons
+                                } else {
+                                    imgClass += `${currentSettings.thumbnailFit} `;
+                                }
+
+                                // 15. Grayscale Thumbs
+                                if (currentSettings.grayscaleThumbs) imgClass += "grayscale ";
+                                
+                                // 16. Blur Thumbs Hover
+                                if (currentSettings.blurThumbsHover) imgClass += "group-hover:blur-sm ";
+
+                                img.className = imgClass;
+                                
+                                img.onerror = () => {
+                                    imgContainer.innerHTML = `<i class="fa-solid fa-globe text-4xl text-gray-400"></i>`;
+                                };
+                                imgContainer.appendChild(img);
+                            } else {
+                                imgContainer.innerHTML = `<i class="fa-solid fa-globe text-4xl text-gray-400"></i>`;
+                            }
+                            card.appendChild(imgContainer);
+                        }
+                        
+                        // Text Content Section
+                        const contentContainer = document.createElement('div');
+                        
+                        // 4. Compact padding
+                        contentContainer.className = currentSettings.compactMode ? "p-2 sm:p-3 flex flex-col " : "p-4 flex flex-col ";
+                        
+                        // 18. Text Alignment
+                        contentContainer.className += currentSettings.textAlign;
+
+                        // 19. Title Font Weight
+                        // 20. Title Color
+                        let titleClass = `${currentSettings.titleWeight} text-sm truncate `;
+                        if (currentSettings.titleColor === 'primary') titleClass += "text-google-blue ";
+                        else titleClass += "text-gray-900 dark:text-gray-100 ";
+
+                        let htmlStr = `<h3 class="${titleClass}" title="${link.title}">${link.title}</h3>`;
+                        
+                        // 17. Show Domain URL
+                        if (currentSettings.showUrl) {
+                            const domain = getDomain(link.url);
+                            let alignClasses = "flex items-center gap-1 mt-1 ";
+                            if (currentSettings.textAlign === 'text-center') alignClasses += "justify-center ";
+                            else if (currentSettings.textAlign === 'text-right') alignClasses += "justify-end ";
+                            
+                            htmlStr += `
+                                <p class="text-xs text-gray-500 dark:text-gray-400 truncate ${alignClasses}">
+                                    <i class="fa-solid fa-link text-[10px]"></i>
+                                    ${domain}
+                                </p>
+                            `;
+                        }
+
+                        contentContainer.innerHTML = htmlStr;
+                        card.appendChild(contentContainer);
+                    }
+                    
+                    linksGrid.appendChild(card);
+                });
+            }
+        }
+
+        // Run application
+        init();
+    </script>
+</body>
+</html>
